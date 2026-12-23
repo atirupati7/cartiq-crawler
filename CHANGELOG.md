@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- New domains seed every `Sitemap:` listed in robots.txt, not just the first (#59).
+
 CartIQ Crawler has no tagged releases yet.
 
 ### Added
