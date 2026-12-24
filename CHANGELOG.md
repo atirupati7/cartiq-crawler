@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - New domains seed every `Sitemap:` listed in robots.txt, not just the first (#59).
+- URL listings are ordered by ID for stable pagination, and existing domains return empty lists for empty pages; only unknown domains return 404 (#55, #56).
+- Domain names with an upper-case scheme, leading spaces before the scheme, or a trailing dot are accepted (#57).
 
 CartIQ Crawler has no tagged releases yet.
 
@@ -29,6 +31,9 @@ CartIQ Crawler has no tagged releases yet.
 
 ### Fixed
 
+- Pages in non-UTF-8 encodings are decoded with their declared charset instead of failing the crawl (#52).
+- Gzipped sitemaps (`.xml.gz`) are crawled instead of failing with `AttributeError` (#51).
+- Crawl logs store a stable SHA-256 `content_hash` instead of Python's per-process `hash()` (#49).
 - Sitemap entries with a missing or blank `<loc>` are skipped (#34).
 - Rate limiter JSON bucket handling (#32).
 

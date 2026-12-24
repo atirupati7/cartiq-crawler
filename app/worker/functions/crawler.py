@@ -1,7 +1,9 @@
 import logging
 from typing import Dict
 import aiohttp
+from utils.content import content_digest
 from utils.safe_http import public_session
+from utils.http_body import decode_body
 import zlib
 from datetime import datetime
 from database import AsyncSessionLocal
@@ -10,7 +12,6 @@ from models.domain import Domain
 from urllib.parse import urlparse
 from services.rate_limiter import RateLimiter
 import asyncio
-import gzip
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -116,23 +117,12 @@ async def crawl_url(ctx, url_id: int, url: str) -> Dict:
                 content_type = response.headers.get('content-type', '').lower()
                 logger.debug(f"Content-Type: {content_type}")
                 
-                is_gzipped = (
-                    'gzip' in content_type or 
-                    'application/gzip' in content_type or 
-                    (url.endswith('.gz') and content.startswith(b'\x1f\x8b'))  # Check gzip magic number
-                )
-                            
-                if is_gzipped:
-                    logger.info(f"Decompressing gzipped content from {url}")
-                    try:
-                        content = gzip.decompress(content)
-                        logger.debug(f"Successfully decompressed content from {url}")
-                    except Exception as e:
-                        logger.error(f"Error decompressing gzipped content from {url}: {e}")
-                        return None
-                else:
-                    content = content.decode('utf-8')
+                try:
+                    content = decode_body(content, url, content_type)
                     logger.debug(f"Decoded content length: {len(content)} bytes")
+                except Exception as e:
+                    logger.error(f"Error decoding content from {url}: {e}")
+                    return None
 
                 # Create crawl log entry
                 logger.info(f"Creating crawl log entry for URL {url_id}")
@@ -141,7 +131,7 @@ async def crawl_url(ctx, url_id: int, url: str) -> Dict:
                         url_id=url_id,
                         status=crawl_status,
                         http_status=status,
-                        content_hash=hash(content),
+                        content_hash=content_digest(content),
                         compressed_content=zlib.compress(content.encode()) if status == 200 else None
                     )
                     db.add(crawl_log)
